@@ -58,10 +58,11 @@ jobs:
         run: |
           curl -fsSL -O "https://github.com/gem/oq-engine/raw/${TARGET_BRANCH}/install.py"
           python3 install.py user --version="${TARGET_BRANCH}"
-      - name: Install vmtk Package
+      - name: Install vmtk Package and pytest
         run: |
           source ~/openquake/bin/activate
           export PIP_DEFAULT_TIMEOUT=100
+          pip install pytest
           pip install -e .
       - name: Run tests
         run: |
