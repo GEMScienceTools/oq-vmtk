@@ -24,14 +24,31 @@ jobs:
         os: [ubuntu-24.04]
         python-version: ["3.13", "3.14"]
     steps:
-      - name: Clone Repository (Main)
+
+steps:
+  - name: Resolve Target Branch
+    id: resolve_branch
+    shell: bash
+    run: |
+      - name: Resolve Target Branch
+        id: resolve_branch
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.git-ref }}" ]; then
+            BRANCH="${{ github.event.inputs.git-ref }}"
+          elif [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "pull_request_target" ]; then
+            BRANCH="${{ github.head_ref }}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            BRANCH="main"
+          else
+            BRANCH="${{ github.ref_name }}"
+          fi
+          echo "TARGET_BRANCH=${BRANCH}" >> "$GITHUB_ENV"
+          echo "Resolved branch: ${BRANCH}"
+      - name: Clone Repository
         uses: actions/checkout@v6
-        if: github.event.inputs.git-ref == ''
-      - name: Clone Repository (Custom Ref)
-        uses: actions/checkout@v6
-        if: github.event.inputs.git-ref != ''
         with:
-          ref: ${{ github.event.inputs.git-ref }}
+          ref: ${{ env.TARGET_BRANCH }}
       - name: Set up Python  ${{ matrix.python-version }}
         uses: actions/setup-python@v6
         with:
@@ -69,7 +86,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
-        python-version: "3.12"
+        python-version: "3.14"
     - name: Install sphinx and themes
       run: |
         # Install package so autodoc can import modules (openseespy mocked in conf.py)
