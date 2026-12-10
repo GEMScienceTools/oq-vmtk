@@ -54,9 +54,10 @@ jobs:
       - name: Install Dependencies of OpenQuake engine
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_BRANCH: ${{ env.TARGET_BRANCH }}
         run: |
-          curl -L -O https://github.com/gem/oq-engine/raw/master/install.py
-          python install.py user --version=master
+          curl -fsSL -O "https://github.com/gem/oq-engine/raw/${TARGET_BRANCH}/install.py"
+          python3 install.py user --version="${TARGET_BRANCH}"
       - name: Install vmtk Package
         run: |
           source ~/openquake/bin/activate
