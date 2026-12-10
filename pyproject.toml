@@ -52,6 +52,13 @@ dependencies = [
     "pandas~=2.3.3",
     "statsmodels~=0.14.0",
     "pydantic~=2.10.0",
+    "openseespy~=3.7.0.4",
+    # Install only on Linux
+    "openseespylinux~=3.7.0.4; sys_platform == 'linux'",
+    # Install only on macOS (Darwin)
+    "openseespymac~=3.8.0.0; sys_platform == 'darwin'",
+    # Install only on Windows
+    "openseespywin~=3.7.0.6; platform_system != 'Windows'",
 ]
 
 
