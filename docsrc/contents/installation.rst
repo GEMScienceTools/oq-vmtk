@@ -36,8 +36,13 @@ Activate the virtual environment:
 .. code-block:: bash
 
    .venv\Scripts\activate        # On Windows
-   source .venv/bin/activate     # On macOS
-   source .venv/Scripts/activate # On Linux
+   source .venv/bin/activate     # On Linux / macOS
+
+To deactivate it later, run ``deactivate``.
+
+.. image:: ../../imgs/install-venv.svg
+   :alt: Terminal session: creating and activating a virtual environment with python3 -m venv .venv and source .venv/bin/activate
+   :width: 100%
 
 Install Dependencies
 --------------------
@@ -76,6 +81,10 @@ before installing:
 
    pip config set global.timeout 100
 
+.. image:: ../../imgs/install-requirements.svg
+   :alt: Terminal session: installing the pinned dependencies with pip install -r requirements-py312-linux.txt
+   :width: 100%
+
 Install the Package
 -------------------
 
@@ -98,6 +107,10 @@ Verify the Installation
 .. code-block:: bash
 
    python -c "import openquake.vmtk; print(openquake.vmtk.__version__)"
+
+.. image:: ../../imgs/install-package.svg
+   :alt: Terminal session: installing OQ-VMTK with pip install . and printing version 1.2.0
+   :width: 100%
 
 This should print the installed version (e.g., ``1.2.0``). All releases
 are archived on Zenodo under the concept DOI

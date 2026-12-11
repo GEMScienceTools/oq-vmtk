@@ -6,6 +6,18 @@
 Welcome to the OpenQuake Vulnerability Modeller's Toolkit documentation!
 ###########################################################################
 
+.. note::
+
+   **The OQ-VMTK paper is now published in** *Earthquake Spectra*. If you use
+   OQ-VMTK, please cite:
+
+   Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026).
+   The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for
+   Earthquake Vulnerability Modelling Applications. *Earthquake Spectra*, 43,
+   e70154. https://doi.org/10.1002/esp4.70154
+
+   See :doc:`contents/citation` for the BibTeX entry.
+
 The OpenQuake Vulnerability Modeller's Toolkit (``oq-vmtk``) is an open source
 library that provides an OpenSeesPy-based environment for modelling idealised
 building class models such as single (SDOF) and multi-degree-of-freedom
@@ -52,6 +64,7 @@ Currently, the ``oq-vmtk`` includes the following sub-modules:
    contents/plo
    contents/demos
    contents/examples
+   contents/citation
 
 Indices and tables
 ==================
