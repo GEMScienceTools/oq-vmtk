@@ -3,6 +3,11 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
+.. image:: ../imgs/oq_vmtk_logo.png
+   :alt: OQ-VMTK logo
+   :width: 300px
+   :align: center
+
 Welcome to the OpenQuake Vulnerability Modeller's Toolkit documentation!
 ###########################################################################
 

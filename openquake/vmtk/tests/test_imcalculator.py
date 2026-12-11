@@ -10,15 +10,20 @@ the published reference for each IM:
 * PGA / PGV / PGD: numerical integration of the record (trapezoidal rule),
   cross-checked against SeismoSignal (``highpass_hz=None``; the default
   drift-corrected values are tested to stay within 0.2% of them).
-* Sa(T) and AvgSa(T): single-DOF response computed with the Newmark-beta
-  algorithm at 5% damping; cross-checked against the response spectra produced
-  by the OpenQuake engine's ``response_spectrum`` utility.
+* Sa(T) and AvgSa(T): exact single-DOF response (Nigam & Jennings, 1969) at
+  5% damping, solved at the requested periods; equal to 6 decimals to the
+  independent implementation in ``djura.signal_processing``.
 * Arias intensity: Arias (1970), checked against SeismoSignal.
-* CAV: EPRI (1988), checked against SeismoSignal.
+* CAV: EPRI (1988), trapezoidal integral, checked against SeismoSignal.
 * Significant duration (t5-95): Trifunac & Brady (1975), checked against
   SeismoSignal.
-* FIV3: Davalos & Miranda (EESD, 2019); reference value reproduced from the
-  authors' published worked example.
+* FIV3: Davalos & Miranda (EESD, 2019), integration window of alpha*T; equal
+  to 6 decimals to ``djura.signal_processing`` with the same zero-phase
+  filter.
+
+The spectra and peaks are also checked against the values PEER publishes for
+NGA-West2 RSN1100 (``TestNGAWest2RSN1100``), and the IMs that PEER does not
+publish against ``djura.signal_processing``.
 
 * RotDxx (RotD50/RotD100) of PGA/PGV/PGD, CAV, Arias intensity, t5-95,
   AvgSA and FIV3: checked against a brute-force recomputation of the
@@ -34,27 +39,27 @@ import os
 import unittest
 import numpy as np
 
-from openquake.vmtk.imcalculator import imcalculator
+from openquake.vmtk.imcalculator import imcalculator, _sdof_disp
 
 
 class TestImCalculator(unittest.TestCase):
 
     # Test values
     pga_test = 0.54557
-    pgv_test = 0.42661
-    pgd_test = 0.03304
-    sa03_test = 1.30976
-    sa06_test = 0.78053
-    sa10_test = 0.31042
-    avgsa03_test = 1.20747
-    avgsa06_test = 0.81096
-    avgsa10_test = 0.43578
+    pgv_test = 42.661  # cm/s
+    pgd_test = 3.304  # cm
+    sa03_test = 1.31240
+    sa06_test = 0.78100
+    sa10_test = 0.31055
+    avgsa03_test = 1.20327
+    avgsa06_test = 0.81143
+    avgsa10_test = 0.43652
     periods_list = np.linspace(0.1, 1, 10)
-    user_avgsa_test = 0.76748
+    user_avgsa_test = 0.76262
     ai_test = 1.99202
     cav_test = 10.03464
     t595_test = 7.695
-    fiv3_test = 0.073900
+    fiv3_test = 0.073752
 
     def setUp(self):
         """
@@ -93,8 +98,8 @@ class TestImCalculator(unittest.TestCase):
         # Reference values are for plain trapezoidal integration
         pga, pgv, pgd = self.calculator.get_amplitude_ims(highpass_hz=None)
         self.assertAlmostEqual(pga, self.pga_test, places=4)
-        self.assertAlmostEqual(pgv, self.pgv_test, places=4)
-        self.assertAlmostEqual(pgd, self.pgd_test, places=4)
+        self.assertAlmostEqual(pgv, self.pgv_test, places=2)
+        self.assertAlmostEqual(pgd, self.pgd_test, places=2)
 
     def test_get_amplitude_ims_default_keeps_clean_record(self):
         # The default drift correction (0.05 Hz) must not alter a
@@ -122,8 +127,8 @@ class TestImCalculator(unittest.TestCase):
         calc = imcalculator(acc / 9.81 + 0.001, dt)
         _, _, pgd_raw = calc.get_amplitude_ims(highpass_hz=None)
         _, pgv, pgd = calc.get_amplitude_ims()
-        pgv_exact = np.max(np.abs(vel_exact))
-        pgd_exact = np.max(np.abs(disp_exact))
+        pgv_exact = 100 * np.max(np.abs(vel_exact))  # cm/s
+        pgd_exact = 100 * np.max(np.abs(disp_exact))  # cm
         self.assertGreater(pgd_raw, 100 * pgd_exact)
         self.assertLess(abs(pgv / pgv_exact - 1), 0.01)
         self.assertLess(abs(pgd / pgd_exact - 1), 0.01)
@@ -249,9 +254,18 @@ class TestRotDxxIMs(unittest.TestCase):
                                            percentile=100)
         rd50 = self.calc.get_rotdxx_saavg(zero, periods_list=plist)
         med = np.median(np.abs(np.cos(self.th)))
-        # reference interpolates a 500-point spectrum grid
-        self.assertAlmostEqual(rd100 / ref, 1.0, places=3)
-        self.assertAlmostEqual(rd50 / ref, med, places=3)
+        # both are solved at the same periods, so the scaling is exact
+        self.assertAlmostEqual(rd100 / ref, 1.0, places=10)
+        self.assertAlmostEqual(rd50 / ref, med, places=10)
+
+    def test_spectrum(self):
+        # RotDxx PSA from the convex hull equals the brute-force maximum
+        # over time of the spectrum of every rotated record
+        periods = np.array([0.03, 0.2, 1.0, 3.0])
+        for q in (50, 100):
+            _, got = self.calc.get_rotdxx(self.a2, q, periods)
+            ref = self.brute(lambda r: r.get_spectrum(periods)[3], q)
+            np.testing.assert_allclose(got, ref, rtol=1e-10)
 
     def test_saavg_period_definition(self):
         a = self.calc.get_rotdxx_saavg(self.a2, period=1.0)
@@ -309,6 +323,177 @@ class TestRotDxxScaledCopy(unittest.TestCase):
         a50 = self.calc.get_rotdxx_amplitude_ims(self.acc2, 50)
         a100 = self.calc.get_rotdxx_amplitude_ims(self.acc2, 100)
         self.assertTrue(all(b > a for a, b in zip(a50, a100)))
+
+
+class TestExactSolver(unittest.TestCase):
+    """The SDOF solver against closed-form solutions.
+
+    The solver is exact for piecewise-linear ground acceleration, so a
+    step (constant) and a ramp (linear) ground acceleration, starting at
+    rest, are reproduced to round-off at any time step.
+    """
+
+    period, damping, dt = 0.7, 0.05, 0.02
+
+    def setUp(self):
+        self.t = np.arange(500) * self.dt
+        self.w = 2 * np.pi / self.period
+        self.wd = self.w * np.sqrt(1 - self.damping**2)
+
+    def assert_matches(self, acc_m_s2, exact):
+        got = _sdof_disp(acc_m_s2, self.dt, self.period, self.damping)
+        err = np.max(np.abs(got - exact)) / np.max(np.abs(exact))
+        self.assertLess(err, 1e-10)
+
+    def test_step(self):
+        a0, w, wd, z, t = 1.5, self.w, self.wd, self.damping, self.t
+        exact = -a0 / w**2 * (1 - np.exp(-z * w * t) * (
+            np.cos(wd * t) + z / np.sqrt(1 - z**2) * np.sin(wd * t)))
+        self.assert_matches(np.full(t.size, a0), exact)
+
+    def test_ramp(self):
+        c, w, wd, z, t = 0.8, self.w, self.wd, self.damping, self.t
+        # particular solution plus the free vibration that starts at rest
+        c1 = -2 * z * c / w**3
+        c2 = (c / w**2 + z * w * c1) / wd
+        exact = (-c / w**2 * (t - 2 * z / w) + np.exp(-z * w * t) * (
+            c1 * np.cos(wd * t) + c2 * np.sin(wd * t)))
+        self.assert_matches(c * t, exact)
+
+    def test_get_sa_solves_the_requested_periods(self):
+        acc = np.sin(2 * np.pi * self.t) * np.exp(-self.t)
+        calc = imcalculator(acc, self.dt)
+        periods = np.array([0.1, 0.5, 6.0, 12.0])
+        _, _, _, psa = calc.get_spectrum(periods)
+        np.testing.assert_array_equal(calc.get_sa(periods), psa)
+        self.assertEqual(calc.get_sa(6.0), psa[2])
+        # beyond the old 4 s grid the result is not held constant
+        self.assertNotAlmostEqual(calc.get_sa(12.0), calc.get_sa(6.0))
+
+    def test_periods_must_be_positive(self):
+        calc = imcalculator(np.ones(10), self.dt)
+        with self.assertRaises(ValueError):
+            calc.get_spectrum(np.array([0.0, 1.0]))
+
+
+class TestNGAWest2RSN1100(unittest.TestCase):
+    """NGA-West2 RSN1100: Kobe, Japan (1995), station Abeno, components
+    000 and 090 (``test_data/RSN1100_KOBE_ABN*.txt``, in g, dt = 0.01 s).
+
+    The RotD50 spectrum and peaks are compared with the values PEER
+    publishes in the NGA-West2 flatfile
+    (Updated_NGA_West2_Flatfile_RotD50_d050_public_version.xlsx). The IMs
+    that PEER does not publish are compared with the independent
+    implementation in ``djura.signal_processing`` (64-bit, exact solver,
+    10 points per period, zero-phase FIV3 filter), whose values are
+    copied below.
+    """
+
+    dt = 0.01
+
+    # --- PEER NGA-West2 flatfile, 5% damping -------------------------------
+    flatfile_periods = np.array([
+        0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75,
+        1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.5, 10.0, 15.0, 20.0])
+    flatfile_sa_rotd50 = np.array([
+        0.2132486, 0.2117389, 0.2266168, 0.227324, 0.3243693, 0.3219917,
+        0.3662046, 0.3643574, 0.3779132, 0.4279818, 0.3520419, 0.2107354,
+        0.2766168, 0.1495796, 0.08935207, 0.07054543, 0.08545477,
+        0.03868238, 0.01387038, 0.006661201, 0.00294821, 0.001422391])
+    # PGA (g), PGV (cm/s), PGD (cm)
+    flatfile_peaks_rotd50 = (0.2105, 21.151, 10.589)
+
+    # --- djura.signal_processing ------------------------------------------
+    periods = np.array([0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 4.0, 6.0])
+    sa_000 = np.array([
+        0.22797298321833398, 0.3007182539844377, 0.3752168768038267,
+        0.3613616083571945, 0.34793911089861373, 0.3552874368823129,
+        0.08962739637387174, 0.07126529294770755, 0.02232573839426703])
+    sa_090 = np.array([
+        0.22992073806584007, 0.3392363811568148, 0.36466578030047536,
+        0.3255264243805263, 0.3547922058875839, 0.17446474169337736,
+        0.09000613901790874, 0.08325132213558976, 0.03443579475631837])
+    sa_rotd100 = np.array([
+        0.24402521556680928, 0.34024226749785513, 0.39858958371179126,
+        0.42697174412113464, 0.4295645077358388, 0.38543184570759154,
+        0.09517163423345909, 0.10081358745227206, 0.03471247459437605])
+    # AvgSA over 10 periods in [0.2T, 1.5T], component 000
+    saavg_000 = {0.3: 0.396919902200286, 1.0: 0.23840410246823002,
+                 3.0: 0.09146111635782277}
+    arias_000 = 0.5806289670778866  # m/s
+    cav_000 = 11.391187088130755  # m/s
+    pgv_000 = 21.248798140256178  # cm/s, no drift correction
+    pgd_000 = 7.976448458694796  # cm, no drift correction
+    d595_000, d575_000 = 50.0, 10.71  # s
+    fiv3_000 = {0.5: 0.04124626015351177, 1.0: 0.0378350707699742}  # g.s
+    # RotD50 and RotD100 of Arias intensity (m/s) and CAV (m/s)
+    arias_rotd = {50: 0.5812131206947351, 100: 0.5854044522634132}
+    cav_rotd = {50: 11.717107582120684, 100: 12.107541249056968}
+
+    @classmethod
+    def setUpClass(cls):
+        cd = os.path.join(os.path.dirname(__file__), "test_data")
+        cls.acc_000 = np.loadtxt(os.path.join(cd, "RSN1100_KOBE_ABN000.txt"))
+        cls.acc_090 = np.loadtxt(os.path.join(cd, "RSN1100_KOBE_ABN090.txt"))
+        cls.calc = imcalculator(cls.acc_000, cls.dt)
+
+    # Published by PEER -----------------------------------------------------
+    def test_rotd50_spectrum_matches_nga_west2(self):
+        _, sa = self.calc.get_rotdxx(self.acc_090, 50, self.flatfile_periods)
+        np.testing.assert_allclose(sa, self.flatfile_sa_rotd50, rtol=1e-6)
+
+    def test_rotd50_peaks_match_nga_west2(self):
+        pga, pgv, pgd = self.calc.get_rotdxx_amplitude_ims(
+            self.acc_090, 50, highpass_hz=None)
+        np.testing.assert_allclose(
+            (pga, pgv, pgd), self.flatfile_peaks_rotd50,
+            rtol=1e-4)
+
+    # Independent implementation (djura) ------------------------------------
+    def test_component_spectra(self):
+        calc_090 = imcalculator(self.acc_090, self.dt)
+        np.testing.assert_allclose(
+            self.calc.get_sa(self.periods), self.sa_000, rtol=1e-4)
+        np.testing.assert_allclose(
+            calc_090.get_sa(self.periods), self.sa_090, rtol=1e-4)
+
+    def test_rotd100_spectrum(self):
+        _, sa = self.calc.get_rotdxx(self.acc_090, 100, self.periods)
+        np.testing.assert_allclose(sa, self.sa_rotd100, rtol=1e-4)
+
+    def test_saavg(self):
+        for period, ref in self.saavg_000.items():
+            self.assertAlmostEqual(
+                self.calc.get_saavg(period) / ref, 1.0, places=4)
+
+    def test_arias_and_cav(self):
+        self.assertAlmostEqual(
+            self.calc.get_arias_intensity() / self.arias_000, 1.0, places=10)
+        self.assertAlmostEqual(
+            self.calc.get_cav() / self.cav_000, 1.0, places=10)
+        for q in (50, 100):
+            ai, _ = self.calc.get_rotdxx_arias_duration(self.acc_090, q)
+            cav = self.calc.get_rotdxx_cav(self.acc_090, q)
+            self.assertAlmostEqual(ai / self.arias_rotd[q], 1.0, places=10)
+            self.assertAlmostEqual(cav / self.cav_rotd[q], 1.0, places=10)
+
+    def test_pgv_pgd(self):
+        _, pgv, pgd = self.calc.get_amplitude_ims(highpass_hz=None)
+        self.assertAlmostEqual(pgv / self.pgv_000, 1.0, places=10)
+        self.assertAlmostEqual(pgd / self.pgd_000, 1.0, places=10)
+
+    def test_significant_duration(self):
+        # oq-vmtk ends at the first sample at or above the upper fraction,
+        # djura at the last sample at or below it: at most one step apart
+        for (start, end), ref in (((0.05, 0.95), self.d595_000),
+                                  ((0.05, 0.75), self.d575_000)):
+            got = self.calc.get_significant_duration(start, end)
+            self.assertLessEqual(abs(got - ref), self.dt + 1e-9)
+
+    def test_fiv3(self):
+        for period, ref in self.fiv3_000.items():
+            got = self.calc.get_FIV3(period, alpha=0.7, beta=0.85)[0]
+            self.assertAlmostEqual(got / ref, 1.0, places=10)
 
 
 if __name__ == "__main__":

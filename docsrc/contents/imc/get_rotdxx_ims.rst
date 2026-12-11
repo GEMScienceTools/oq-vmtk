@@ -11,6 +11,12 @@ RotDxx of Other Intensity Measures
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_rotdxx_FIV3
 
+.. figure:: ../../_static/animations/rotdxx.webp
+   :alt: Animation: RotD50 and RotD100
+   :width: 100%
+
+   The response of an oscillator (T = 1 s) to the two horizontal components of NGA-West2 RSN1100 is rotated through 180 angles. RotD50 and RotD100 are the median and the maximum of the peak response over the angles. The other RotDxx IMs follow the same principle.
+
 .. admonition:: Theoretical Background
 
    ``get_rotdxx`` gives the RotDxx *response spectrum*. The methods above
@@ -57,8 +63,8 @@ RotDxx of Other Intensity Measures
    :math:`[0.2T, 1.5T]`, as in ``get_saavg``) or a user-defined list of
    periods can be given.
 
-   **Units** are those of the single-component methods: PGA in g, PGV in m/s,
-   PGD in m, CAV and Arias Intensity in m/s, duration in s, AvgSA in g and
+   **Units** are those of the single-component methods: PGA in g, PGV in cm/s,
+   PGD in cm, CAV and Arias Intensity in m/s, duration in s, AvgSA in g and
    FIV3 in g·s. Both components must have the same length and unit.
 
 .. admonition:: Example

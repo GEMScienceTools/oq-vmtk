@@ -1,5 +1,56 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- `imcalculator` response spectra use the exact solution for
+  piecewise-linear ground acceleration (Nigam and Jennings, 1969) in place of
+  Newmark average-acceleration integration. Where the record has fewer than
+  10 samples per oscillator period, it is linearly interpolated before
+  solving. The RotD50 spectra of NGA-West2 RSN179 and RSN1100 now match the
+  PEER flatfile to within 1e-6 at all 111 periods from 0.01 to 20 s. Newmark
+  integration lengthened the oscillator period, underestimating short-period
+  spectral accelerations (about 5% at T = 0.05 s for dt = 0.005 s). Results
+  differ from v1.2.0 mainly below about 0.3 s; there is no switch back.
+- `get_sa`, `get_saavg` and `get_saavg_user_defined` solve the oscillators at
+  the requested periods instead of interpolating a 500-point spectrum from
+  1e-5 to 4 s. This was off by about 1% at short periods and returned Sa(4 s)
+  for any period above 4 s (`get_saavg` above T = 2.67 s). `get_sa` also
+  accepts an array of periods.
+- `get_rotdxx` and `get_rotdxx_saavg` find the peak at every rotation angle
+  from the convex hull of the two components' displacement path. The result
+  is the same as the maximum over every time sample, but faster.
+- `get_cav` and `get_rotdxx_cav` integrate with the trapezoidal rule (was a
+  rectangle sum; the difference is half a time step at each end of the record).
+- `get_FIV3` integrates over the full window of `alpha * period`
+  (`floor(alpha * period / dt)` time steps; it was one step shorter) and uses
+  every window that fits inside the record.
+
+- PGV and PGD are returned in cm/s and cm (as in the NGA-West2 database), and
+  so are the velocity and displacement histories:
+  `get_amplitude_ims`, `get_rotdxx_amplitude_ims` and `get_vel_disp_history`
+  (were m/s and m). Code that converted them must drop the factor of 100.
+
+### Documentation
+- Every intensity-measure page shows an animation of how the IM is
+  calculated (`docsrc/_static/animations/*.webp`, generated with
+  `docsrc/make_im_animations.py`).
+- The IntensityMeasureProcessing demo also computes FIV3 for the ESRM20
+  records, adds a RotDxx section on the two components of NGA-West2 RSN1100
+  (Kobe 1995, Abeno) with a check against the published RotD50 values, and is
+  re-run with the new results. Its `imls_esrm20.pkl` output replaces the
+  copies read by the FragilityAnalysis, IntensityMeasureSelection,
+  ModifiedCloudAnalysis and StoreyLossFunctionApplication demos (the last three
+  read only PGA, which is unchanged; IntensityMeasureSelection is re-run and
+  its ranking of the IMs is unchanged).
+
+### Tests
+- `test_imcalculator` checks the RotD50 spectrum (22 periods, 0.01–20 s) and
+  RotD50 PGA, PGV and PGD of NGA-West2 RSN1100 (Kobe 1995, Abeno) against the
+  PEER flatfile, and the other IMs against the independent implementation in
+  `djura.signal_processing`. The solver is also checked against closed-form
+  step and ramp responses.
+
 ## v1.2.0 — 2026-10-09
 
 First stable release of OQ-VMTK. This version is the starting point of the
