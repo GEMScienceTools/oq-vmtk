@@ -136,7 +136,7 @@ source .venv/bin/activate     # Linux / macOS
 
 To deactivate later: `deactivate`
 
-<img src="imgs/virtual-env.gif" alt="Virtual environment setup">
+<img src="imgs/install-venv.svg" alt="Terminal session: creating and activating a virtual environment with python3 -m venv .venv and source .venv/bin/activate">
 
 ### 3. Install Dependencies
    Install the appropriate requirements file based on your operating system and Python version.
@@ -168,7 +168,7 @@ To deactivate later: `deactivate`
 
 To check your Python version: `python --version`
 
-<img src="imgs/requirements.gif" alt="Installing requirements">
+<img src="imgs/install-requirements.svg" alt="Terminal session: installing the pinned dependencies with pip install -r requirements-py312-linux.txt">
 
 ### 4. Install the Package
 
@@ -182,7 +182,7 @@ pip install .
 pip install -e .
 ```
 
-<img src="imgs/packaging.gif" alt="Package installation">
+<img src="imgs/install-package.svg" alt="Terminal session: installing OQ-VMTK with pip install . and printing version 1.2.0">
 
 ### 5. Verify
 
