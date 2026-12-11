@@ -1,3 +1,4 @@
+[![Paper](https://img.shields.io/badge/Paper-10.1002%2Fesp4.70154-b31b1b)](https://doi.org/10.1002/esp4.70154)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.17524871-1082c3)](https://doi.org/10.5281/zenodo.17524871)
 [![Windows Tests](https://github.com/GEMScienceTools/oq-vmtk/actions/workflows/windows_test.yml/badge.svg)](https://github.com/GEMScienceTools/oq-vmtk/actions/workflows/windows_test.yaml)
 [![Linux Tests](https://github.com/GEMScienceTools/oq-vmtk/actions/workflows/linux_test.yml/badge.svg)](https://github.com/GEMScienceTools/oq-vmtk/actions/workflows/linux_test.yaml)
@@ -30,6 +31,13 @@
     <a href="https://github.com/GEMScienceTools/oq-vmtk/issues/new?labels=enhancement&template=feature-request---.md">Request a Feature</a>
   </p>
 </div>
+
+> [!NOTE]
+> **The OQ-VMTK paper is now published in *Earthquake Spectra*!** If you use OQ-VMTK, please cite:
+>
+> Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026). The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications. *Earthquake Spectra*, 43, e70154. [https://doi.org/10.1002/esp4.70154](https://doi.org/10.1002/esp4.70154)
+>
+> See [Citation](#citation) for BibTeX entries.
 
 ---
 
@@ -219,47 +227,33 @@ You are free to use, modify, and distribute this software under the terms of the
 
 ## Citation
 
-If you use OQ-VMTK in academic or professional work, please cite both the software release and the companion paper.
+If you use OQ-VMTK in academic or professional work, please cite the following paper:
 
-### Software
+[![Paper](https://img.shields.io/badge/Paper-10.1002%2Fesp4.70154-b31b1b)](https://doi.org/10.1002/esp4.70154)
 
-The software is archived on Zenodo:
-
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.17524871-1082c3)](https://doi.org/10.5281/zenodo.17524871)
-
-```bibtex
-@software{oq_vmtk_2025,
-  author    = {{GEM Foundation}},
-  title     = {{OpenQuake Vulnerability Modeller's Toolkit (oq-vmtk)}},
-  version   = {1.2.0},
-  year      = {2026},
-  doi       = {10.5281/zenodo.17524871},
-  url       = {https://github.com/GEMScienceTools/oq-vmtk}
-}
-```
-
-A `CITATION.cff` file is provided at the repository root; GitHub displays a **Cite this repository** widget automatically.
-
-### Companion Paper
-
-> Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026). *The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications*. (In Press)
+> Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026). The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications. *Earthquake Spectra*, 43, e70154. DOI: [10.1002/esp4.70154](https://doi.org/10.1002/esp4.70154)
 
 ```bibtex
 @article{nafeh2026vmtk,
   author  = {Nafeh, Al Mouayed Bellah and Aljawhari, Karim and Ettorre, Antonio and Silva, Vitor and Crowley, Helen},
   title   = {The {OpenQuake} {Vulnerability} {Modeller's} {Toolkit}: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications},
-  journal = {(In Press)},
-  year    = {202x}
+  journal = {Earthquake Spectra},
+  volume  = {43},
+  number  = {1},
+  pages   = {e70154},
+  year    = {2026},
+  doi     = {10.1002/esp4.70154},
+  url     = {https://doi.org/10.1002/esp4.70154}
 }
 ```
+
+A `CITATION.cff` file is provided at the repository root; GitHub displays a **Cite this repository** widget automatically.
 
 ---
 
 ## References
 
-- Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026). *The OpenQuake Vulnerability Modeller's Toolkit (OQ-VMTK)* (v1.2.0). Zenodo. DOI: [10.5281/zenodo.17524871](https://doi.org/10.5281/zenodo.17524871)
-
-- Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026). *The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications*. (In Press)
+- Nafeh, A.M.B., Aljawhari, K., Ettorre, A., Silva, V., and Crowley, H. (2026). The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications. *Earthquake Spectra*, 43, e70154. DOI: [10.1002/esp4.70154](https://doi.org/10.1002/esp4.70154)
 
 ---
 

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: >-
-  If you use this software, please cite both the archived release
-  (Zenodo DOI below) and the project as a whole.
+  If you use this software, please cite the paper listed under
+  preferred-citation.
 title: "OpenQuake Vulnerability Modeller's Toolkit (oq-vmtk)"
 abstract: >-
   An open-source library for modelling single- and multi-degree-of-freedom
@@ -29,3 +29,24 @@ keywords:
   - vulnerability
   - openquake
   - opensees
+preferred-citation:
+  type: article
+  title: "The OpenQuake Vulnerability Modeller's Toolkit: An Open-Source Toolkit for Earthquake Vulnerability Modelling Applications"
+  authors:
+    - family-names: Nafeh
+      given-names: Al Mouayed Bellah
+    - family-names: Aljawhari
+      given-names: Karim
+    - family-names: Ettorre
+      given-names: Antonio
+    - family-names: Silva
+      given-names: Vitor
+    - family-names: Crowley
+      given-names: Helen
+  journal: "Earthquake Spectra"
+  volume: 43
+  issue: 1
+  start: e70154
+  year: 2026
+  doi: 10.1002/esp4.70154
+  url: "https://doi.org/10.1002/esp4.70154"
