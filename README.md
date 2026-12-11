@@ -128,7 +128,7 @@ All the following commands are run from inside this `oq-vmtk` folder.
 
 ### 2. Create and Activate a Virtual Environment
 
-This creates a `.venv` folder inside the repository and activates it.
+This creates a virtual environment folder inside the repository and activates it. In the commands below, `.venv` is the name of that folder: replace it with any name you like (e.g. `vmtk`), and use the same name in both the create and activate commands.
 
 **Linux / macOS:**
 ```bash
@@ -144,7 +144,7 @@ python -m venv .venv
 
 In Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` instead.
 
-Once activated, your prompt starts with `(.venv)`. To leave the environment later, run `deactivate`.
+Once activated, your prompt starts with the environment name in brackets, e.g. `(.venv)`. To leave the environment later, run `deactivate`.
 
 <img src="imgs/install-venv.svg" alt="Terminal session: creating and activating a virtual environment with python3 -m venv .venv and source .venv/bin/activate">
 
