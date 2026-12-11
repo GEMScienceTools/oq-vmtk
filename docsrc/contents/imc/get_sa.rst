@@ -3,6 +3,12 @@ Spectral Acceleration
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_sa
 
+.. figure:: ../../_static/animations/response_spectrum.webp
+   :alt: Animation: Construction of the tripartite response spectrum
+   :width: 100%
+
+   Each period T is a single-degree-of-freedom oscillator (5% damping) driven by the record. Its peak displacement Sd gives one point of the spectrum, shown on a tripartite plot where the pseudo-spectral velocity PSV = ωSd and pseudo-spectral acceleration PSA = ω²Sd/g are read along the axes and diagonals.
+
 .. admonition:: Example
    :class: note
 

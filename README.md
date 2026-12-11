@@ -79,8 +79,8 @@ The toolkit is designed for earthquake engineers and model developers, who need 
 ### Fragility Assessment
 - **Modified Cloud Analysis (MCA):** Fit probabilistic seismic demand models (log-linear regression) and derive fragility functions, with bootstrapped and Bayesian (MCMC) uncertainty quantification.
 - **Incremental Dynamic Analysis (IDA):** Scale records to collapse using the Hunt, Trace and Fill algorithm and derive fragility functions by the Method of Moments.
-- Nine fragility fitting approaches including lognormal CDF variants, GLM (logit/probit), ordinal CLMs (constant and variable dispersion), and MCMC.
 - **Multiple Stripe Analysis (MSA):** Derive fragility functions from hazard-consistent ground motion suites via Maximum Likelihood Estimation.
+- Nine fragility fitting approaches including lognormal CDF variants, GLM (logit/probit), ordinal CLMs (constant and variable dispersion), and MCMC.
 
 ### Vulnerability & Loss Assessment
 - Combine fragility functions with consequence models (damage-to-loss ratios) to derive vulnerability functions with explicit uncertainty treatment (Beta distribution, law-of-total-variance COV method).
@@ -113,84 +113,88 @@ The `demos/` directory contains thirteen self-contained Jupyter notebooks coveri
 
 ## Installation
 
-It is strongly recommended to install OQ-VMTK inside a **virtual environment** to avoid dependency conflicts with the OpenQuake Engine requirements.
+OQ-VMTK supports **Python 3.11, 3.12 and 3.13** on Linux, Windows and macOS (Apple Silicon). You will also need [Git](https://git-scm.com/downloads). Install OQ-VMTK inside a **virtual environment** so that its pinned dependencies (shared with the OpenQuake Engine) do not conflict with other Python projects on your system.
 
 ### 1. Clone the Repository
+
+Open a terminal in the folder where you want to keep the code, then run:
 
 ```bash
 git clone https://github.com/GEMScienceTools/oq-vmtk.git
 cd oq-vmtk
 ```
 
+All the following commands are run from inside this `oq-vmtk` folder.
+
 ### 2. Create and Activate a Virtual Environment
 
-```bash
-# Create
-python -m venv .venv          # Windows
-python3 -m venv .venv         # Linux / macOS
+This creates a virtual environment folder inside the repository and activates it. In the commands below, `.venv` is the name of that folder: replace it with any name you like (e.g. `vmtk`), and use the same name in both the create and activate commands.
 
-# Activate
-.venv\Scripts\activate        # Windows
-source .venv/bin/activate     # Linux / macOS
+**Linux / macOS:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-To deactivate later: `deactivate`
+**Windows (Command Prompt):**
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+```
 
-<img src="imgs/virtual-env.gif" alt="Virtual environment setup">
+In Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` instead.
+
+Once activated, your prompt starts with the environment name in brackets, e.g. `(.venv)`. To leave the environment later, run `deactivate`.
+
+<img src="imgs/install-venv.svg" alt="Terminal session: creating and activating a virtual environment with python3 -m venv .venv and source .venv/bin/activate">
 
 ### 3. Install Dependencies
-   Install the appropriate requirements file based on your operating system and Python version.
-   In case you are using version Python 3.12.
 
-   **For Windows Users:**
-   ```bash
-   pip install -r requirements-py312-win64.txt   --timeout=100 
-   ```
-   **For Linux Users:**
-   ```bash
-   pip install -r requirements-py312-linux.txt  --timeout=100
-   ```
-   **For macOS (Apple Silicon) Users: **
-   ```bash
-   pip install -r requirements-py312-macos_arm64.txt  --timeout=100 
-   ```
+With the virtual environment active, check your Python version:
 
-   **Tip:** if you prefer the conventional installation via pip without passing `--timeout=100` each time, set the timeout globally once,
-   before installing:
-   ```bash
-   pip config set global.timeout 100
-   ```
+```bash
+python --version
+```
 
-   **Note:** to check your current python version, run the following command
-   ```bash
-   python --version
-   ```
+Then install the requirements file that matches your Python version and operating system. Files are named `requirements-py<MAJOR><MINOR>-<os>.txt`; for example, with Python 3.12:
 
-To check your Python version: `python --version`
+| Operating system | Command |
+|------------------|---------|
+| Linux | `pip install -r requirements-py312-linux.txt --timeout=100` |
+| Windows | `pip install -r requirements-py312-win64.txt --timeout=100` |
+| macOS (Apple Silicon) | `pip install -r requirements-py312-macos_arm64.txt --timeout=100` |
 
-<img src="imgs/requirements.gif" alt="Installing requirements">
+For Python 3.11 or 3.13, replace `py312` with `py311` or `py313`.
 
-### 4. Install the Package
+The `--timeout=100` option prevents slow downloads of the larger packages from failing. To avoid typing it every time, set it once globally:
+
+```bash
+pip config set global.timeout 100
+```
+
+<img src="imgs/install-requirements.svg" alt="Terminal session: installing the pinned dependencies with pip install -r requirements-py312-linux.txt">
+
+### 4. Install OQ-VMTK
 
 **Standard install (recommended):**
 ```bash
 pip install .
 ```
 
-**Editable install** (for contributors modifying the source):
+**Editable install** (for contributors who modify the source code):
 ```bash
 pip install -e .
 ```
 
-<img src="imgs/packaging.gif" alt="Package installation">
-
-### 5. Verify
+### 5. Verify the Installation
 
 ```bash
 python -c "import openquake.vmtk; print(openquake.vmtk.__version__)"
 ```
 
-Expected output: `1.2.0`
+This should print the installed version, e.g. `1.2.0`.
+
+<img src="imgs/install-package.svg" alt="Terminal session: installing OQ-VMTK with pip install . and printing version 1.2.0">
 
 ---
 

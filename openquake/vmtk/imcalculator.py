@@ -1,11 +1,121 @@
 import numpy as np
-from scipy import signal, integrate
+from scipy import signal, integrate, linalg
+from scipy.spatial import ConvexHull, QhullError
 
 # Gravitational acceleration constant (m/s²)
 _G = 9.81
 
+# Metres to centimetres: PGV and PGD (and the velocity and displacement
+# histories) are returned in cm/s and cm, as in the NGA-West2 database
+_M_TO_CM = 100.0
+
 # Accepted unit strings for the input acceleration
 _VALID_UNITS = {"g", "m/s2", "m/s^2"}
+
+# Minimum number of samples per oscillator period. Where the record is
+# coarser, it is linearly interpolated before solving, so that the peak
+# of the response between two record samples is not missed.
+_MIN_POINTS_PER_PERIOD = 10
+
+# Upper limit of the upsampling factor. Oscillators much stiffer than the
+# record step follow the ground quasi-statically, so their peak response
+# is reached at a record sample and finer steps do not change it.
+_MAX_UPSAMPLE = 100
+
+
+def _sdof_coefficients(period, damping, dt):
+    """
+    Exact one-step coefficients of a linear SDOF oscillator under
+    piecewise-linear ground acceleration (Nigam and Jennings, 1969).
+
+    The state x = [u, v] of u'' + 2·ζ·ω·u' + ω²·u = -a_g(t) advances as
+    x[k+1] = A·x[k] + B0·a_g[k] + B1·a_g[k+1]. The coefficients come from
+    the matrix exponential of the system augmented with the ground
+    acceleration and its constant slope over the step, so they hold for
+    any damping ratio.
+
+    Returns
+    -------
+    A : numpy.ndarray
+        State transition matrix, shape (2, 2).
+    B0, B1 : numpy.ndarray
+        Load vectors for the ground acceleration at the start and end of
+        the step, shape (2,).
+    """
+    omega = 2 * np.pi / period
+    m = np.zeros((4, 4))
+    m[0, 1] = 1.0
+    m[1, 0] = -omega**2
+    m[1, 1] = -2 * damping * omega
+    m[1, 2] = -1.0
+    m[2, 3] = 1.0
+    e = linalg.expm(m * dt)
+    b1 = e[:2, 3] / dt
+    return e[:2, :2], e[:2, 2] - b1, b1
+
+
+def _sdof_disp(acc_m_s2, dt, period, damping):
+    """
+    Relative displacement history (m) of a linear SDOF oscillator,
+    starting at rest, exact for piecewise-linear ground acceleration.
+
+    The two-state recurrence of :func:`_sdof_coefficients` is written as
+    an equivalent second-order recursive filter on the displacement and
+    run with :func:`scipy.signal.lfilter`; its initial conditions are
+    set from the first two exact samples.
+    """
+    acc = np.asarray(acc_m_s2, dtype=float)
+    A, b0, b1 = _sdof_coefficients(period, damping, dt)
+    tr, det = np.trace(A), np.linalg.det(A)
+    num = np.array([b1[0], (A @ b1 + b0 - tr * b1)[0],
+                    (A @ b0 - tr * b0)[0]])
+    den = np.array([1.0, -tr, det])
+    u = np.zeros_like(acc)
+    if acc.size > 1:
+        u[1] = b0[0] * acc[0] + b1[0] * acc[1]
+    if acc.size > 2:
+        zi = signal.lfiltic(num, den, y=[u[1], u[0]], x=[acc[1], acc[0]])
+        u[2:] = signal.lfilter(num, den, acc[2:], zi=zi)[0]
+    return u
+
+
+def _upsampling_factor(dt, period):
+    """Factor by which to refine ``dt`` to get at least
+    ``_MIN_POINTS_PER_PERIOD`` samples per period (capped)."""
+    factor = int(np.ceil(dt * _MIN_POINTS_PER_PERIOD / period - 1e-9))
+    return min(max(factor, 1), _MAX_UPSAMPLE)
+
+
+def _upsample(acc, dt, factor):
+    """Linearly interpolate a record onto a step of ``dt / factor``.
+
+    The exact solver treats the record as piecewise linear, so the
+    interpolated record is the same ground motion sampled more finely."""
+    if factor <= 1:
+        return acc, dt
+    n = acc.size
+    fine = np.linspace(0.0, (n - 1) * dt, (n - 1) * factor + 1)
+    return np.interp(fine, np.arange(n) * dt, acc), dt / factor
+
+
+def _rotated_peaks(x1, x2, cos_t, sin_t):
+    """
+    max over time of abs(x1·cos θ + x2·sin θ) for every angle θ.
+
+    This is the support function of the convex hull of the path
+    (x1(t), x2(t)): a linear function of the path reaches its maximum at
+    a hull vertex, so only the vertices are searched. The result is
+    exactly the brute-force maximum over all samples.
+    """
+    path = np.column_stack((x1, x2))
+    try:
+        vertices = path[ConvexHull(path).vertices]
+    except (QhullError, ValueError):
+        # Degenerate path (a point or a line): the extremes along either
+        # axis include the extremes along the line
+        keep = {np.argmin(x1), np.argmax(x1), np.argmin(x2), np.argmax(x2)}
+        vertices = path[sorted(keep)]
+    return np.max(np.abs(vertices @ np.vstack((cos_t, sin_t))), axis=0)
 
 
 class imcalculator:
@@ -44,7 +154,8 @@ class imcalculator:
     Methods
     -------
     get_spectrum(periods, damping_ratio)
-        Computes the response spectrum using the Newmark-beta method.
+        Computes the response spectrum with the exact solution for
+        piecewise-linear excitation (Nigam and Jennings, 1969).
 
     get_sa(period)
         Computes the spectral acceleration at a given period.
@@ -168,13 +279,14 @@ class imcalculator:
         damping_ratio=None,
     ):
         """
-        Computes the response spectrum using the Newmark-beta method.
+        Computes the response spectrum of the record.
 
-        The method performs Newmark constant-average-acceleration
-        time integration (gamma = 0.5, beta = 0.25) for a unit-mass
-        single-degree-of-freedom oscillator at each requested period,
-        returning the spectral displacement, pseudo-spectral velocity
-        (psv), and pseudo-spectral acceleration (psa).
+        The relative displacement of a linear single-degree-of-freedom
+        oscillator is computed at each requested period with the exact
+        solution for piecewise-linear ground acceleration (Nigam and
+        Jennings, 1969), returning the spectral displacement,
+        pseudo-spectral velocity (psv), and pseudo-spectral
+        acceleration (psa).
 
         Parameters
         ----------
@@ -204,72 +316,40 @@ class imcalculator:
 
         Notes
         -----
-        The Newmark-beta parameters used are gamma = 0.5 and
-        beta = 0.25, which correspond to the constant average
-        acceleration method (unconditionally stable).
+        The solution is exact at the record samples for a ground
+        acceleration that varies linearly between them, so it has no
+        period elongation or numerical damping at any ratio of time step
+        to period (unlike Newmark-beta integration). Where the record
+        has fewer than 10 samples per oscillator period, it is linearly
+        interpolated onto a finer step before solving, so that the peak
+        response between two record samples is captured. This
+        reproduces the spectra of the PEER NGA-West2 database.
+
+        References
+        ----------
+        Nigam, N. C., and Jennings, P. C., 1969. Calculation of response
+            spectra from strong-motion earthquake records. Bulletin of
+            the Seismological Society of America, 59(2), 909–922.
 
         """
         if damping_ratio is None:
             damping_ratio = self.damping
+        periods = np.atleast_1d(np.asarray(periods, dtype=float))
+        if np.any(periods <= 0):
+            raise ValueError("'periods' must be positive.")
 
-        # Newmark-beta integration constants
-        gamma = 0.5
-        beta = 0.25
-        ms = 1.0  # Unit mass (kg)
-
-        # Convert ground acceleration to m/s² and create force vector
         acc = self.acc_m_s2
-        p = -ms * acc
+        omega = 2 * np.pi / periods
+        sd = np.empty(periods.size)
+        traces = {}  # upsampled record, per upsampling factor
+        for j, period in enumerate(periods):
+            factor = _upsampling_factor(self.dt, period)
+            if factor not in traces:
+                traces[factor] = _upsample(acc, self.dt, factor)
+            trace, step = traces[factor]
+            u = _sdof_disp(trace, step, period, damping_ratio)
+            sd[j] = np.max(np.abs(u))  # Spectral displacement (m)
 
-        # Number of time steps in the record
-        time_steps = len(acc)
-
-        # Initialize response arrays for all periods simultaneously
-        num_periods = len(periods)
-        u = np.zeros((num_periods, time_steps))  # Displacement
-        v = np.zeros((num_periods, time_steps))  # Velocity
-        a = np.zeros((num_periods, time_steps))  # Acceleration
-
-        # Compute stiffness, circular frequency, and damping coefficient
-        # for all periods at once (vectorised)
-        omega = 2 * np.pi / periods  # Circular frequency (rad/s)
-        k = ms * omega**2  # Stiffness (N/m)
-        c = 2 * damping_ratio * ms * omega  # Damping coefficient
-
-        # Initial acceleration from the first force increment
-        a[:, 0] = p[0] / ms
-
-        # Precompute effective stiffness and auxiliary coefficients
-        k_bar = (
-            k
-            + (gamma / (beta * self.dt)) * c
-            + (ms / (beta * self.dt**2))
-        )
-        A = ms / (beta * self.dt) + (gamma / beta) * c
-        B = ms / (2 * beta) + (self.dt * c * (gamma / (2 * beta) - 1))
-
-        # Newmark time integration (vectorised over all periods)
-        for i in range(time_steps - 1):
-            dp = p[i + 1] - p[i]
-            dp_bar = dp + A * v[:, i] + B * a[:, i]
-            du = dp_bar / k_bar
-            dv = (
-                (gamma / (beta * self.dt)) * du
-                - (gamma / beta) * v[:, i]
-                + self.dt * (1 - gamma / (2 * beta)) * a[:, i]
-            )
-            da = (
-                du / (beta * self.dt**2)
-                - v[:, i] / (beta * self.dt)
-                - a[:, i] / (2 * beta)
-            )
-
-            u[:, i + 1] = u[:, i] + du
-            v[:, i + 1] = v[:, i] + dv
-            a[:, i + 1] = a[:, i] + da
-
-        # Compute spectral values (vectorised across all periods)
-        sd = np.max(np.abs(u), axis=1)  # Spectral displacement (m)
         psv = sd * omega  # Pseudo spectral velocity (m/s)
         psa = sd * omega**2 / _G  # Pseudo spectral acceleration (g)
 
@@ -277,24 +357,25 @@ class imcalculator:
 
     def get_sa(self, period):
         """
-        Computes spectral acceleration at a given period by
-        interpolating the full response spectrum.
+        Computes the spectral acceleration at a given period.
+
+        The oscillator is solved at the requested period itself (see
+        ``get_spectrum``); no spectrum grid is interpolated.
 
         Parameters
         ----------
-        period : float
-            The target period (s).
+        period : float or array_like
+            The target period(s) (s).
 
         Returns
         -------
-        psa_interp : float
-            Pseudo-spectral acceleration (g) at the requested period.
+        psa : float or numpy.ndarray
+            Pseudo-spectral acceleration (g) at the requested period(s);
+            a float for a scalar period.
 
         """
-        periods, _, _, psa = self.get_spectrum()
-
-        # Interpolate to find PSA at the requested period
-        return np.interp(period, periods, psa)
+        _, _, _, psa = self.get_spectrum(periods=period)
+        return float(psa[0]) if np.ndim(period) == 0 else psa
 
     def get_saavg(self, period):
         """
@@ -302,7 +383,8 @@ class imcalculator:
         range of periods centred on a conditioning period.
 
         The period range spans from 0.2 * period to 1.5 * period,
-        sampled at 10 equally spaced points.
+        sampled at 10 equally spaced points, at which the oscillators
+        are solved directly.
 
         Parameters
         ----------
@@ -329,19 +411,9 @@ class imcalculator:
             44(12), 2057–2073. DOI: 10.1002/eqe.2575
 
         """
-        periods, _, _, psa = self.get_spectrum()
-
         # Define 10 equally spaced periods in [0.2T, 1.5T]
         period_range = np.linspace(0.2 * period, 1.5 * period, 10)
-
-        # Interpolate PSA values at the defined period range
-        psa_values = np.interp(period_range, periods, psa)
-
-        # Clip to prevent underflow in the log-space geometric mean
-        psa_values = np.clip(psa_values, 1e-6, None)
-
-        # Geometric mean via log-space averaging
-        return np.exp(np.mean(np.log(psa_values)))
+        return self.get_saavg_user_defined(period_range)
 
     def get_saavg_user_defined(self, periods_list):
         """
@@ -374,10 +446,8 @@ class imcalculator:
             44(12), 2057–2073. DOI: 10.1002/eqe.2575
 
         """
-        periods, _, _, psa = self.get_spectrum()
-
-        # Interpolate PSA values at user-defined periods
-        psa_values = np.interp(periods_list, periods, psa)
+        # PSA solved at the user-defined periods themselves
+        _, _, _, psa_values = self.get_spectrum(periods=periods_list)
 
         # Clip to prevent underflow in the log-space geometric mean
         psa_values = np.clip(psa_values, 1e-6, None)
@@ -468,13 +538,14 @@ class imcalculator:
         Returns
         -------
         vel : numpy.ndarray
-            Velocity time history (m/s).
+            Velocity time history (cm/s).
 
         disp : numpy.ndarray
-            Displacement time history (m).
+            Displacement time history (cm).
 
         """
-        return self._integrate_vel_disp(highpass_hz)
+        vel, disp = self._integrate_vel_disp(highpass_hz)
+        return vel * _M_TO_CM, disp * _M_TO_CM
 
     def get_amplitude_ims(self, highpass_hz=0.05):
         """
@@ -499,13 +570,13 @@ class imcalculator:
             Peak ground acceleration (g).
 
         pgv : float
-            Peak ground velocity (m/s).
+            Peak ground velocity (cm/s).
 
         pgd : float
-            Peak ground displacement (m).
+            Peak ground displacement (cm).
 
         """
-        vel, disp = self._integrate_vel_disp(highpass_hz)
+        vel, disp = self.get_vel_disp_history(highpass_hz)
         return (
             np.max(np.abs(self.acc)),
             np.max(np.abs(vel)),
@@ -573,9 +644,8 @@ class imcalculator:
 
         """
         # Integrate the absolute acceleration (m/s²) over the full
-        # record duration
-        cav = np.sum(np.abs(self.acc_m_s2)) * self.dt
-        return cav
+        # record duration (trapezoidal rule)
+        return integrate.trapezoid(np.abs(self.acc_m_s2), dx=self.dt)
 
     def get_significant_duration(self, start=0.05, end=0.95):
         """
@@ -697,18 +767,11 @@ class imcalculator:
         b, a = signal.butter(2, Wn, "low")
         ugf = signal.filtfilt(b, a, self.acc)
 
-        # Window length in samples
-        w = int(np.floor(alpha * period / self.dt))
-
-        # Determine valid starting indices: the remaining record must
-        # be at least alpha*T long (strict inequality matches the
-        # original loop condition)
-        cutoff_time = tim[-1] - alpha * period
-        valid_mask = tim < cutoff_time
-        valid_idx = np.where(valid_mask)[0]
-
-        # Further restrict so that i + w does not exceed n
-        valid_idx = valid_idx[valid_idx + w <= n]
+        # Integration window of alpha*T: floor(alpha*T/dt) time steps,
+        # i.e. w samples, starting at every sample where it still fits
+        # inside the record
+        w = int(np.floor(alpha * period / self.dt)) + 1
+        valid_idx = np.arange(max(n - w + 1, 0))
 
         # Vectorised sliding-window trapezoidal integration.
         # The trapezoidal integral of ugf[i : i+w] with unit spacing
@@ -771,9 +834,12 @@ class imcalculator:
             u(t, θ) = cos θ · u₁(t) + sin θ · u₂(t)
 
         where u₁ and u₂ are the SDOF displacement responses to a₁
-        and a₂ respectively. This allows the Newmark-β integration
-        to be performed only twice (once per component) rather than
-        180 times.
+        and a₂ respectively (computed as in ``get_spectrum``). The
+        oscillator is therefore solved only twice per period (once per
+        component) rather than 180 times, and the peak of u(t, θ) at
+        every angle is read from the convex hull of the path
+        (u₁(t), u₂(t)), which gives exactly the maximum over all time
+        samples.
 
         Parameters
         ----------
@@ -857,50 +923,33 @@ class imcalculator:
         ct, st = self._rot_cos_sin()
         return ct * x1[np.newaxis, :] + st * x2[np.newaxis, :]
 
-    def _newmark_disp(self, acc_g, periods, damping_ratio):
-        """SDOF displacement histories (n_periods, n_time) and the
-        circular frequencies for acceleration ``acc_g`` (in g), by
-        constant-average-acceleration Newmark integration of all the
-        periods at once."""
-        gamma_nb, beta_nb, ms, dt = 0.5, 0.25, 1.0, self.dt
-        omega = 2 * np.pi / periods
-        c = 2 * damping_ratio * ms * omega
-        k_bar = (ms * omega**2 + (gamma_nb / (beta_nb * dt)) * c
-                 + ms / (beta_nb * dt**2))
-        A = ms / (beta_nb * dt) + (gamma_nb / beta_nb) * c
-        B = ms / (2 * beta_nb) + dt * c * (gamma_nb / (2 * beta_nb) - 1)
-        p = -ms * acc_g * _G
-        u = np.zeros((len(periods), len(p)))
-        v = np.zeros(len(periods))
-        a = np.full(len(periods), p[0] / ms)
-        for i in range(len(p) - 1):
-            dp_bar = p[i + 1] - p[i] + A * v + B * a
-            du = dp_bar / k_bar
-            dv = ((gamma_nb / (beta_nb * dt)) * du
-                  - (gamma_nb / beta_nb) * v
-                  + dt * (1 - gamma_nb / (2 * beta_nb)) * a)
-            da = du / (beta_nb * dt**2) - v / (beta_nb * dt) \
-                - a / (2 * beta_nb)
-            u[:, i + 1] = u[:, i] + du
-            v, a = v + dv, a + da
-        return u, omega
-
     def _rotated_psa(self, acc2, periods, damping_ratio=None):
         """PSA (g) of the rotated record at each (angle, period), shape
-        (180, n_periods). Because the oscillator is linear, Newmark is
-        run once per component and the displacement histories are
-        rotated: u(θ) = cos θ · u1 + sin θ · u2."""
+        (180, n_periods). Because the oscillator is linear, it is solved
+        once per component (as in ``get_spectrum``) and the rotated
+        displacement is u(θ) = cos θ · u1 + sin θ · u2; its peak at every
+        angle is found from the convex hull of the path (u1, u2)."""
         if damping_ratio is None:
             damping_ratio = self.damping
-        periods = np.asarray(periods, dtype=float)
-        acc2_g = self._second_component(acc2).acc
-        u1, omega = self._newmark_disp(self.acc, periods, damping_ratio)
-        u2, _ = self._newmark_disp(acc2_g, periods, damping_ratio)
-        ct, st = self._rot_cos_sin()
-        psa = np.empty((180, len(periods)))
-        for j in range(len(periods)):
-            sd = np.max(np.abs(ct * u1[j] + st * u2[j]), axis=1)
-            psa[:, j] = sd * omega[j] ** 2 / _G
+        periods = np.atleast_1d(np.asarray(periods, dtype=float))
+        if np.any(periods <= 0):
+            raise ValueError("'periods' must be positive.")
+        acc1 = self.acc_m_s2
+        acc2 = self._second_component(acc2).acc_m_s2
+        ct, st = (x.ravel() for x in self._rot_cos_sin())
+        psa = np.empty((180, periods.size))
+        traces = {}  # upsampled components, per upsampling factor
+        for j, period in enumerate(periods):
+            factor = _upsampling_factor(self.dt, period)
+            if factor not in traces:
+                (t1, step), (t2, _) = (_upsample(a, self.dt, factor)
+                                       for a in (acc1, acc2))
+                traces[factor] = (t1, t2, step)
+            t1, t2, step = traces[factor]
+            u1 = _sdof_disp(t1, step, period, damping_ratio)
+            u2 = _sdof_disp(t2, step, period, damping_ratio)
+            sd = _rotated_peaks(u1, u2, ct, st)
+            psa[:, j] = sd * (2 * np.pi / period) ** 2 / _G
         return periods, psa
 
     def get_rotdxx_amplitude_ims(self, acc2, percentile=50,
@@ -933,15 +982,15 @@ class imcalculator:
             RotDxx peak ground acceleration (g).
 
         pgv : float
-            RotDxx peak ground velocity (m/s).
+            RotDxx peak ground velocity (cm/s).
 
         pgd : float
-            RotDxx peak ground displacement (m).
+            RotDxx peak ground displacement (cm).
 
         """
         other = self._second_component(acc2)
-        v1, d1 = self._integrate_vel_disp(highpass_hz)
-        v2, d2 = other._integrate_vel_disp(highpass_hz)
+        v1, d1 = self.get_vel_disp_history(highpass_hz)
+        v2, d2 = other.get_vel_disp_history(highpass_hz)
         out = []
         for x1, x2 in ((self.acc, other.acc), (v1, v2), (d1, d2)):
             peaks = np.max(np.abs(self._rotate(x1, x2)), axis=1)
@@ -973,7 +1022,7 @@ class imcalculator:
         """
         other = self._second_component(acc2)
         acc_rot = self._rotate(self.acc_m_s2, other.acc_m_s2)
-        cav = np.sum(np.abs(acc_rot), axis=1) * self.dt
+        cav = integrate.trapezoid(np.abs(acc_rot), dx=self.dt, axis=1)
         return np.percentile(cav, percentile)
 
     def get_rotdxx_arias_duration(self, acc2, percentile=50, start=0.05,

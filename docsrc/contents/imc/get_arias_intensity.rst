@@ -3,6 +3,12 @@ Arias Intensity
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_arias_intensity
 
+.. figure:: ../../_static/animations/arias_duration.webp
+   :alt: Animation: Arias intensity and significant duration
+   :width: 100%
+
+   The Arias intensity accumulates the squared acceleration. The significant duration D5-95 is the time between 5% and 95% of its total.
+
 .. admonition:: Theoretical Background
 
 
