@@ -3,11 +3,11 @@ Velocity and Displacement History
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_vel_disp_history
 
-.. figure:: ../../_static/animations/amplitude_ims.webp
-   :alt: Animation: PGA, PGV and PGD of the example record
+.. figure:: ../../_static/animations/vel_disp_history.webp
+   :alt: Animation: Integration of the ground acceleration into velocity and displacement
    :width: 100%
 
-   PGA, PGV and PGD are the largest absolute values of the ground acceleration, velocity and displacement histories, marked as the record unfolds.
+   The velocity at time t is the area under the acceleration up to t, and the displacement is the area under the velocity. Before integrating, the record is high-pass filtered (0.05 Hz by default) to remove baseline drift.
 
 .. admonition:: Example
    :class: note

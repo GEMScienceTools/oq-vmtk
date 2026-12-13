@@ -3,11 +3,11 @@ Significant Duration
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_significant_duration
 
-.. figure:: ../../_static/animations/arias_duration.webp
-   :alt: Animation: Arias intensity and significant duration
+.. figure:: ../../_static/animations/significant_duration.webp
+   :alt: Animation: Significant duration D5-95
    :width: 100%
 
-   The Arias intensity accumulates the squared acceleration. The significant duration D5-95 is the time between 5% and 95% of its total.
+   The Arias intensity, normalised by its total, rises from 0 to 100%. D5-95 is the time between 5% and 95% of the total.
 
 .. admonition:: Theoretical Background
 

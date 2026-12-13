@@ -7,7 +7,7 @@ Orientation-Independent Spectral Acceleration (RotDxx)
    :alt: Animation: RotD50 and RotD100
    :width: 100%
 
-   The response of an oscillator (T = 1 s) to the two horizontal components of NGA-West2 RSN1100 is rotated through 180 angles. RotD50 and RotD100 are the median and the maximum of the peak response over the angles. The other RotDxx IMs follow the same principle.
+   The response of an oscillator (T = 1 s) to the two horizontal components of NGA-West2 RSN1100 is rotated through 180 angles. RotD50 and RotD100 are the median and the maximum of the peak response over the angles. The RotDxx of the other IMs is shown in :doc:`get_rotdxx_ims`.
 
 .. admonition:: Theoretical Background
 

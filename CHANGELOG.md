@@ -32,8 +32,9 @@
   (were m/s and m). Code that converted them must drop the factor of 100.
 
 ### Documentation
-- Every intensity-measure page shows an animation of how the IM is
-  calculated (`docsrc/_static/animations/*.webp`, generated with
+- Every documented `imcalculator` method has its own animation of how its
+  IM is calculated (16 in all, including one per RotDxx method;
+  `docsrc/_static/animations/*.webp`, generated with
   `docsrc/make_im_animations.py`).
 - The IntensityMeasureProcessing demo also computes FIV3 for the ESRM20
   records, adds a RotDxx section on the two components of NGA-West2 RSN1100
