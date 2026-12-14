@@ -3,6 +3,12 @@ Spectral Acceleration
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_sa
 
+.. figure:: ../../_static/animations/sa.webp
+   :alt: Animation: Spectral acceleration at T = 0.3 s and T = 1 s
+   :width: 100%
+
+   The record drives an oscillator with the requested period (5% damping), here T = 0.3 s and then T = 1 s. Sa(T) is its peak displacement times ω²/g, computed at exactly the requested period. The full spectrum is shown only for reference.
+
 .. admonition:: Example
    :class: note
 

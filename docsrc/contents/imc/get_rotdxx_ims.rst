@@ -3,13 +3,43 @@ RotDxx of Other Intensity Measures
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_rotdxx_amplitude_ims
 
+.. figure:: ../../_static/animations/rotdxx_amplitude_ims.webp
+   :alt: Animation: RotD50 and RotD100 of PGA, PGV and PGD
+   :width: 100%
+
+   The two horizontal components of NGA-West2 RSN1100 (Kobe 1995, Abeno) are rotated through 180 angles. At each angle θ, PGA, PGV and PGD are the peaks of the rotated acceleration, velocity and displacement. RotD50 and RotD100 are the median and the maximum of each over the angles.
+
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_rotdxx_cav
+
+.. figure:: ../../_static/animations/rotdxx_cav.webp
+   :alt: Animation: RotD50 and RotD100 of CAV
+   :width: 100%
+
+   The two horizontal components of NGA-West2 RSN1100 (Kobe 1995, Abeno) are rotated through 180 angles. CAV is integrated from the absolute rotated acceleration at each angle. On the polar plot, the value at θ is repeated at θ + 180°, which is the same record with the opposite sign.
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_rotdxx_arias_duration
 
+.. figure:: ../../_static/animations/rotdxx_arias_duration.webp
+   :alt: Animation: RotD50 and RotD100 of Arias intensity and D5-95
+   :width: 100%
+
+   The two horizontal components of NGA-West2 RSN1100 (Kobe 1995, Abeno) are rotated through 180 angles. At each angle, the Arias intensity is accumulated, and D5-95 is the time between 5% and 95% of its total. RotD50 and RotD100 are taken over the angles separately for each IM.
+
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_rotdxx_saavg
 
+.. figure:: ../../_static/animations/rotdxx_saavg.webp
+   :alt: Animation: RotD50 and RotD100 of AvgSA
+   :width: 100%
+
+   The two horizontal components of NGA-West2 RSN1100 (Kobe 1995, Abeno) are rotated through 180 angles. At each angle, Sa is computed at the 10 periods from 0.2T to 1.5T (T = 1 s), and their geometric mean is AvgSA(θ). The percentile is taken of AvgSA(θ), not of the RotDxx spectrum.
+
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_rotdxx_FIV3
+
+.. figure:: ../../_static/animations/rotdxx_fiv3.webp
+   :alt: Animation: RotD50 and RotD100 of FIV3
+   :width: 100%
+
+   The two horizontal components of NGA-West2 RSN1100 (Kobe 1995, Abeno) are rotated through 180 angles. The FIV series of the two components are rotated, and at each angle FIV3 is taken from the three largest peaks and three deepest troughs (T = 1 s, α = 0.7, β = 0.85).
 
 .. admonition:: Theoretical Background
 
@@ -57,8 +87,8 @@ RotDxx of Other Intensity Measures
    :math:`[0.2T, 1.5T]`, as in ``get_saavg``) or a user-defined list of
    periods can be given.
 
-   **Units** are those of the single-component methods: PGA in g, PGV in m/s,
-   PGD in m, CAV and Arias Intensity in m/s, duration in s, AvgSA in g and
+   **Units** are those of the single-component methods: PGA in g, PGV in cm/s,
+   PGD in cm, CAV and Arias Intensity in m/s, duration in s, AvgSA in g and
    FIV3 in g·s. Both components must have the same length and unit.
 
 .. admonition:: Example

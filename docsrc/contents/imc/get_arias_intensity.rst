@@ -3,6 +3,12 @@ Arias Intensity
 
 .. automethod:: openquake.vmtk.imcalculator.imcalculator.get_arias_intensity
 
+.. figure:: ../../_static/animations/arias_intensity.webp
+   :alt: Animation: Arias intensity
+   :width: 100%
+
+   The Arias intensity accumulates the squared ground acceleration over the record. Its final value is I_A.
+
 .. admonition:: Theoretical Background
 
 

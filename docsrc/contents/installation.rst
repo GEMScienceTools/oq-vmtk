@@ -1,92 +1,105 @@
 Installation
 ############
 
-Follow these steps to install the ``oq-vmtk`` package and its dependencies. Note that
-this procedure implies the installation of the OpenQuake engine dependencies.
-This procedure was tested on Windows and Linux OS. It is highly recommended
-to use a virtual environment to install this tool. A virtual environment is an
-isolated Python environment that allows you to manage dependencies for this
-project separately from your system's Python installation. This ensures that the
-required dependencies for the OpenQuake engine do not interfere with other Python
-projects or system packages, which could lead to version conflicts.
+OQ-VMTK supports **Python 3.11, 3.12 and 3.13** on Linux, Windows and macOS
+(Apple Silicon). You will also need `Git <https://git-scm.com/downloads>`_.
+Install OQ-VMTK inside a **virtual environment**: an isolated Python
+environment that keeps the pinned dependencies of this project (shared with the
+OpenQuake Engine) separate from your system's Python installation and from
+other projects, avoiding version conflicts.
 
 Clone the Repository
 --------------------
 
-Open your terminal, and run:
+Open a terminal in the folder where you want to keep the code, then run:
 
 .. code-block:: bash
 
-   cd <virtual_environment_directory>
    git clone https://github.com/GEMScienceTools/oq-vmtk.git
    cd oq-vmtk
 
-Set Up a Virtual Environment
-----------------------------
+All the following commands are run from inside this ``oq-vmtk`` folder.
 
-Create a virtual environment to manage dependencies:
+Create and Activate a Virtual Environment
+-----------------------------------------
+
+This creates a virtual environment folder inside the repository and activates
+it. In the commands below, ``.venv`` is the name of that folder: replace it with
+any name you like (e.g. ``vmtk``), and use the same name in both the create and
+activate commands.
+
+**Linux / macOS:**
 
 .. code-block:: bash
 
-   python -m venv .venv   # On Windows
-   python3 -m venv .venv  # On Linux / macOS
+   python3 -m venv .venv
+   source .venv/bin/activate
 
-Activate the virtual environment:
+**Windows (Command Prompt):**
 
-.. code-block:: bash
+.. code-block:: bat
 
-   .venv\Scripts\activate        # On Windows
-   source .venv/bin/activate     # On macOS
-   source .venv/Scripts/activate # On Linux
+   python -m venv .venv
+   .venv\Scripts\activate
+
+In Windows PowerShell, activate with ``.venv\Scripts\Activate.ps1`` instead.
+
+Once activated, your prompt starts with the environment name in brackets, e.g.
+``(.venv)``. To leave the environment later, run ``deactivate``.
+
+.. image:: ../../imgs/install-venv.svg
+   :alt: Terminal session: creating and activating a virtual environment with python3 -m venv .venv and source .venv/bin/activate
+   :width: 100%
 
 Install Dependencies
 --------------------
 
-Install the appropriate requirements file based on your operating system and
-Python version. Pinned-dependency files are provided for Python 3.11, 3.12 and
-3.13 on Linux, Windows, and macOS (arm64).
-
-To check your current Python version, run:
+With the virtual environment active, check your Python version:
 
 .. code-block:: bash
 
    python --version
 
-Then pick the matching file. The naming convention is
-``requirements-py<MAJOR><MINOR>-<os>.txt`` (for example
-``requirements-py312-linux.txt`` for Python 3.12 on Linux):
+Then install the requirements file that matches your Python version and
+operating system. Files are named ``requirements-py<MAJOR><MINOR>-<os>.txt``;
+for example, with Python 3.12:
 
-.. code-block:: bash
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
 
-   # Linux (replace 312 with 311 or 313 to match your Python version)
-   pip install -r requirements-py312-linux.txt
+   * - Operating system
+     - Command
+   * - Linux
+     - ``pip install -r requirements-py312-linux.txt --timeout=100``
+   * - Windows
+     - ``pip install -r requirements-py312-win64.txt --timeout=100``
+   * - macOS (Apple Silicon)
+     - ``pip install -r requirements-py312-macos_arm64.txt --timeout=100``
 
-   # Windows
-   pip install -r requirements-py312-win64.txt
+For Python 3.11 or 3.13, replace ``py312`` with ``py311`` or ``py313``.
 
-   # macOS (arm64)
-   pip install -r requirements-py312-macos_arm64.txt
-
-The pinned files download large wheels, so slow connections may time out. Pass
-``--timeout=100`` to ``pip install``, or, to keep the conventional
-``pip install -r requirements-...`` command, set the timeout globally once
-before installing:
+The ``--timeout=100`` option prevents slow downloads of the larger packages
+from failing. To avoid typing it every time, set it once globally:
 
 .. code-block:: bash
 
    pip config set global.timeout 100
 
-Install the Package
--------------------
+.. image:: ../../imgs/install-requirements.svg
+   :alt: Terminal session: installing the pinned dependencies with pip install -r requirements-py312-linux.txt
+   :width: 100%
 
-**Standard install (recommended for users):**
+Install OQ-VMTK
+---------------
+
+**Standard install (recommended):**
 
 .. code-block:: bash
 
    pip install .
 
-**Editable / developer install** — use this only if you plan to modify the
-source:
+**Editable install** (for contributors who modify the source code):
 
 .. code-block:: bash
 
@@ -99,7 +112,12 @@ Verify the Installation
 
    python -c "import openquake.vmtk; print(openquake.vmtk.__version__)"
 
-This should print the installed version (e.g., ``1.2.0``). All releases
-are archived on Zenodo under the concept DOI
+This should print the installed version, e.g. ``1.2.0``.
+
+.. image:: ../../imgs/install-package.svg
+   :alt: Terminal session: installing OQ-VMTK with pip install . and printing version 1.2.0
+   :width: 100%
+
+All releases are archived on Zenodo under the concept DOI
 `10.5281/zenodo.17524871 <https://doi.org/10.5281/zenodo.17524871>`_, which
 always resolves to the latest version.
