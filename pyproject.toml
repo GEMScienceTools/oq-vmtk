@@ -6,10 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "openquake.vmtk"
 dynamic = ["version"]
 description = "Vulnerability Toolkit"
-readme = """
-A repository for modelling and analysing multi-degree-of-freedom systems for response characterisation of global building classes
-Copyright (C) 2025 GEM Foundation
-"""
+readme = "README.md"
 license = { text = "AGPL-3.0-only" }
 
 authors = [
@@ -35,23 +32,31 @@ classifiers = [
     "Topic :: Scientific/Engineering",
 ]
 
-requires-python = ">=3.11, <3.14"
+requires-python = ">=3.13, <3.15"
 dependencies = [
-    "seaborn>=0.13.0",
-    "ipykernel>=4.8.0",
-    "ipython>=6.2.0",
-    "jupyter_client>=7.0",
-    "notebook>=7.0",
-    "pyproj~=3.7.2",
-    "numpy~=2.4.0",
-    "scipy~=1.17",
-    "pandas~=2.2",
-    "h5py>=3.13",
-    "matplotlib~=3.10",
-    "numba~=0.67",
-    "pandas~=2.2.3",
-    "statsmodels~=0.14",
-    "pydantic~=2.10",
+    "seaborn~=0.13.0",
+    "ipykernel~=4.8.0",
+    "ipython~=6.2.0",
+    "jupyter_client~=7.4.4",
+    "notebook~=7.0.0",
+    "jupyter-server~=2.21.0",
+    "pyproj~=3.8.0",
+    "numpy~=2.4.6",
+    "scipy~=1.17.1",
+    "pandas~=2.3.3",
+    "h5py~=3.15.1",
+    "matplotlib~=3.11.2",
+    "numba~=0.68.0",
+    "pandas~=2.3.3",
+    "statsmodels~=0.14.0",
+    "pydantic~=2.14.0",
+    "openseespy~=3.7.0.4",
+    # Install only on Linux
+    "openseespylinux~=3.7.0; sys_platform == 'linux'",
+    # Install only on macOS (Darwin)
+    "openseespymac~=3.8.0; sys_platform == 'darwin'",
+    # Install only on Windows
+    "openseespywin~=3.7.0; platform_system == 'Windows'",
 ]
 
 
@@ -71,4 +76,4 @@ include = ["openquake*"]
 ]
 
 [tool.setuptools.dynamic]
-version = {attr = "openquake.vmtk.__version__"}
+    version = {attr = "openquake.vmtk.__version__"}

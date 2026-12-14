@@ -22,16 +22,27 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.13", "3.14"]
     steps:
-      - name: Clone Repository (Main)
+      - name: Resolve Target Branch
+        id: resolve_branch
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.git-ref }}" ]; then
+            BRANCH="${{ github.event.inputs.git-ref }}"
+          elif [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "pull_request_target" ]; then
+            BRANCH="${{ github.head_ref }}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            BRANCH="main"
+          else
+            BRANCH="${{ github.ref_name }}"
+          fi
+          echo "TARGET_BRANCH=${BRANCH}" >> "$GITHUB_ENV"
+          echo "Resolved branch: ${BRANCH}"
+      - name: Clone Repository
         uses: actions/checkout@v6
-        if: github.event.inputs.git-ref == ''
-      - name: Clone Repository (Custom Ref)
-        uses: actions/checkout@v6
-        if: github.event.inputs.git-ref != ''
         with:
-          ref: ${{ github.event.inputs.git-ref }}
+          ref: ${{ env.TARGET_BRANCH }}
       - name: Set up Python  ${{ matrix.python-version }}
         uses: actions/setup-python@v6
         with:
@@ -43,16 +54,15 @@ jobs:
       - name: Install Dependencies of OpenQuake engine
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_BRANCH: ${{ env.TARGET_BRANCH }}
         run: |
-          curl -L -O https://github.com/gem/oq-engine/raw/master/install.py
-          python install.py user --version=master
-      - name: Install vmtk Package
+          curl -fsSL -O "https://github.com/gem/oq-engine/raw/${TARGET_BRANCH}/install.py"
+          python3 install.py user --version="${TARGET_BRANCH}"
+      - name: Install vmtk Package and pytest
         run: |
           source ~/openquake/bin/activate
-          PY_VER=`echo py${{ matrix.python-version }} | tr -d .`
-          echo $PY_VER
           export PIP_DEFAULT_TIMEOUT=100
-          pip install -r requirements-$PY_VER-linux.txt
+          pip install pytest
           pip install -e .
       - name: Run tests
         run: |
@@ -69,7 +79,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
-        python-version: "3.12"
+        python-version: "3.14"
     - name: Install sphinx and themes
       run: |
         # Install package so autodoc can import modules (openseespy mocked in conf.py)
@@ -77,7 +87,6 @@ jobs:
         export PIP_DEFAULT_TIMEOUT=100
         pip install --upgrade pip
         pip install sphinx recommonmark sphinx_rtd_theme nbsphinx
-        pip install -r requirements-py312-linux.txt
         pip install -e .
     - name: Make html pages
       run: |
